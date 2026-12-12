@@ -1,7 +1,7 @@
 # DoraHacks submission draft — Stellar Hacks: Full Orbit
 
 Submit window: opens 14 Dec 2026, closes 29 Dec 2026 20:00 UTC (30 Dec 03:00 WIB).
-Do NOT submit before 14 Dec. Fill CAAZA6IUR6RTSR22X4U3F7DM2BOCC3ANSTCMMNOYT6SP7RXSYTNRR5F5 / __REPO_URL__ after deploy + push.
+Do NOT submit before 14 Dec. Fill CAAZA6IUR6RTSR22X4U3F7DM2BOCC3ANSTCMMNOYT6SP7RXSYTNRR5F5 / https://github.com/kiooai11/orbitsplit-stellar after deploy + push.
 
 ---
 
@@ -48,9 +48,9 @@ viewer are finished. A wallet-connected creation UI and mainnet deployment
 are next; creation currently runs through the one-command demo script.
 
 ## Links
-- Repo: __REPO_URL__
+- Repo: https://github.com/kiooai11/orbitsplit-stellar
 - Contract (testnet): https://stellar.expert/explorer/testnet/contract/CAAZA6IUR6RTSR22X4U3F7DM2BOCC3ANSTCMMNOYT6SP7RXSYTNRR5F5
-- Demo video: __VIDEO_URL_OR_OMIT__
+- Demo video: demo.mp4 in repo (24s); upload to YouTube/Loom if the form requires a link
 
 ## How to run (for judges)
 ```
