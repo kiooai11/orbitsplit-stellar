@@ -1,0 +1,32 @@
+{
+  "network": "testnet",
+  "contractId": "CAAZA6IUR6RTSR22X4U3F7DM2BOCC3ANSTCMMNOYT6SP7RXSYTNRR5F5",
+  "escrowId": "0",
+  "payer": "GAHEVS3XDC4M532W7HCC55K6XKWW4LDZVCYBPMXNCCQB453IW5AYTVWK",
+  "recipients": [
+    {
+      "name": "Household (mother)",
+      "address": "GDJK2ULVFVBUFKVICIWPH5TCKQEE6H44FC37A3NF7GPG42WOLZNMNKCF",
+      "bps": 6000
+    },
+    {
+      "name": "Sibling (school fees)",
+      "address": "GANHVC2BB5N66PMQ7E2WHZYEBSEWQJFABPRBGNCNNO6BYR7ZI35FABTH",
+      "bps": 3000
+    },
+    {
+      "name": "Savings pot",
+      "address": "GDVT7DMT6QBIF2L633PWIBG76J6OBMW6H265IV54EZMXVUIHLD6AAP5H",
+      "bps": 1000
+    }
+  ],
+  "txs": {
+    "uploadTx": "13d641ca87971c21bb92568c9428bf60da4fab2635d7fec2a5c11b3e2e05046f",
+    "deployTx": "0a8c7c7468d047bfa65d14a1a66fa98ff1bbc853f858e2482539302f871b69fb",
+    "initTx": "fd832ecd32580bcf635c85c70b88f4cb7e273b4d5901b5536f6ea7ca57f7cf8d",
+    "createEscrow": "7cee75d0aaa17f39838b14af8fbc648f9405176d5d49cbcf2aa3e05da8de9604",
+    "releaseMilestone1": "39e88e870ff5e8972bfb34bc184e2d91b9c156a73986ae58266e2b511a845a6f",
+    "releaseAll": "0df6b5f93b203c70d896b9e6e7bf74e6f4686ab665b9d8175eba7c778f50f4d4"
+  },
+  "ranAt": "2026-12-12T07:56:46.034Z"
+}

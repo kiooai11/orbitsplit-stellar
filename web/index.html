@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OrbitSplit — escrow + split payments on Stellar</title>
+<style>
+  :root { --bg:#0b0e17; --card:#141a2a; --line:#26304a; --text:#e8ecf6; --muted:#93a0bd; --accent:#7c5cff; --accent2:#2dd4bf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 40px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  h1 .orbit { color: var(--accent2); }
+  .sub { color: var(--muted); font-size: 17px; line-height: 1.55; margin-bottom: 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 18px; }
+  label { display:block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0d1220; color: var(--text); font-family: ui-monospace, monospace; font-size: 13px; }
+  button { margin-top: 16px; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row { display:flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .mono { font-family: ui-monospace, monospace; font-size: 12.5px; word-break: break-all; text-align: right; }
+  .bar { display:flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 14px 0 8px; }
+  .bar div { display:flex; align-items:center; justify-content:center; font-size: 12px; font-weight: 700; color:#081018; min-width: 44px; }
+  .legend { display:flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+  .steps { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .step { background:#0d1220; border:1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .step b { color: var(--accent2); }
+  .step p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 8px 0 0; }
+  a { color: var(--accent2); }
+  .err { color: #ff8a8a; font-size: 14px; margin-top: 12px; white-space: pre-wrap; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 30px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="orbit">Orbit</span>Split</h1>
+  <p class="sub">Lock funds once, pay many people atomically. A Soroban escrow that splits every
+  milestone release across all recipients in a single Stellar transaction — remittances that fan
+  out to a household, freelancer payouts with fee + tax slices, agents paying a whole team.</p>
+
+  <div class="card">
+    <h2>Live escrow viewer — Stellar testnet</h2>
+    <label>Contract ID</label>
+    <input id="contractId" placeholder="C…" />
+    <label>Escrow ID</label>
+    <input id="escrowId" value="0" />
+    <button id="load">Load escrow from chain</button>
+    <div class="err" id="err"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><b>1 · Lock</b><p><code>create_escrow</code> pulls the full amount into the contract up front, with recipients and basis-point shares that must sum to 100%. No unfunded promises.</p></div>
+      <div class="step"><b>2 · Release</b><p><code>release(amount)</code> pays a milestone tranche split across everyone atomically. Nobody can be paid "later" or quietly skipped; rounding dust goes to the last recipient.</p></div>
+      <div class="step"><b>3 · Refund</b><p>After the deadline, <code>refund()</code> returns whatever was never released to the payer. Funds can never get stuck in the contract.</p></div>
+    </div>
+  </div>
+
+  <footer>
+    Read-only viewer: it simulates <code>get_escrow</code> against the public Soroban testnet RPC.
+    To create and release escrows, run the demo script in the repo (<code>npm run demo</code>) —
+    it deploys a fresh contract, locks 100 testnet XLM at 60/30/10, and releases it in two milestones.
+  </footer>
+</main>
+
+<script type="module">
+import {
+  rpc, TransactionBuilder, Networks, Operation, Address, nativeToScVal, scValToNative, Keypair,
+} from "https://esm.sh/@stellar/stellar-sdk@17.5.0";
+
+const server = new rpc.Server("https://soroban-testnet.stellar.org");
+const COLORS = ["#2dd4bf", "#7c5cff", "#fbbf24", "#f472b6", "#60a5fa", "#a3e635"];
+const $ = (id) => document.getElementById(id);
+const xlm = (stroops) => (Number(stroops) / 1e7).toLocaleString(undefined, { maximumFractionDigits: 7 }) + " XLM";
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-6);
+
+// Prefill from deployment.json when served from the repo root layout.
+fetch("../deployment.json").then(r => r.ok ? r.json() : null).then(d => {
+  if (d?.contractId) { $("contractId").value = d.contractId; $("escrowId").value = d.escrowId ?? "0"; }
+}).catch(() => {});
+
+$("load").onclick = async () => {
+  const btn = $("load"); btn.disabled = true; $("err").textContent = ""; $("result").innerHTML = "";
+  try {
+    const contractId = $("contractId").value.trim();
+    const escrowId = BigInt($("escrowId").value.trim() || "0");
+    // Simulation needs a source account; any funded testnet account works.
+    const source = await server.getAccount("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF").catch(() => null);
+    const sourceKey = source ? source.accountId() : Keypair.random().publicKey();
+    const account = source ?? new (await import("https://esm.sh/@stellar/stellar-sdk@17.5.0")).Account(sourceKey, "0");
+    const tx = new TransactionBuilder(account, { fee: "100", networkPassphrase: Networks.TESTNET })
+      .addOperation(Operation.invokeContractFunction({
+        contract: contractId, function: "get_escrow",
+        args: [nativeToScVal(escrowId, { type: "u64" })],
+      }))
+      .setTimeout(60).build();
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    const e = scValToNative(sim.result.retval);
+    const locked = e.total - e.released - e.refunded;
+    const deadline = new Date(Number(e.deadline) * 1000).toLocaleString();
+    const bar = e.recipients.map((r, i) =>
+      `<div style="width:${r.bps / 100}%;background:${COLORS[i % COLORS.length]}">${r.bps / 100}%</div>`).join("");
+    const legend = e.recipients.map((r, i) =>
+      `<span><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>${short(r.address)} · ${r.bps / 100}%</span>`).join("");
+    $("result").innerHTML = `
+      <div class="bar">${bar}</div>
+      <div class="legend">${legend}</div>
+      <div style="margin-top:16px">
+        <div class="row"><span class="k">Payer</span><span class="mono">${e.payer}</span></div>
+        <div class="row"><span class="k">Token (SAC)</span><span class="mono">${e.token}</span></div>
+        <div class="row"><span class="k">Total locked at creation</span><span>${xlm(e.total)}</span></div>
+        <div class="row"><span class="k">Released so far</span><span>${xlm(e.released)}</span></div>
+        <div class="row"><span class="k">Refunded</span><span>${xlm(e.refunded)}</span></div>
+        <div class="row"><span class="k">Still locked</span><span>${xlm(locked)}</span></div>
+        <div class="row"><span class="k">Refund deadline</span><span>${deadline}</span></div>
+        <div class="row"><span class="k">Contract on explorer</span><span class="mono"><a target="_blank" href="https://stellar.expert/explorer/testnet/contract/${contractId}">${short(contractId)}</a></span></div>
+      </div>`;
+  } catch (err) {
+    $("err").textContent = "Could not load escrow: " + (err.message || err);
+  } finally { btn.disabled = false; }
+};
+</script>
+</body>
+</html>
